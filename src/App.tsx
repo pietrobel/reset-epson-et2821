@@ -14,6 +14,7 @@ import { SafetyResetModal } from './components/SafetyResetModal';
 import { WastePadPanel } from './components/WastePadPanel';
 import { readSimulatedEt2821, resetSimulatedEt2821 } from './services/simulationEpson';
 import {
+  getPairedEpsonUsbDevice,
   isEmbeddedInIframe,
   isWebUsbAllowedByPolicy,
   isWebUsbSupported,
@@ -195,10 +196,12 @@ export default function App() {
       }
 
       if (connectionMode === 'usb') {
-        if (!usbDevice) {
-          throw new Error('Nessun dispositivo USB collegato. Premi prima "Collega Stampante USB" oppure usa il Banco di Prova.');
+        let activeUsb = usbDevice ?? (await getPairedEpsonUsbDevice());
+        if (!activeUsb) {
+          activeUsb = await requestEpsonUsbDevice();
         }
-        const usbData = await readPrinterViaWebUsb(usbDevice);
+        setUsbDevice(activeUsb);
+        const usbData = await readPrinterViaWebUsb(activeUsb);
         setDiagnostics(usbData);
         setBackupDownloaded(false);
         setBannerSuccess(
@@ -709,8 +712,7 @@ export default function App() {
                         <div className="leading-relaxed">
                           <strong>Riquadro anteprima rilevato:</strong> i browser bloccano WebUSB
                           all’interno di iframe incorporati. Apri l’app in una scheda autonoma di
-                          Chrome/Edge (o eseguila in locale su <span className="font-mono">localhost:3000</span>)
-                          per abilitare il collegamento USB.
+                          Chrome/Edge oppure scarica il programma locale per Windows.
                         </div>
                         <a
                           href={standaloneUrl}
@@ -722,6 +724,29 @@ export default function App() {
                         </a>
                       </div>
                     )}
+
+                    <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div className="leading-relaxed">
+                        <strong>Stampante collegata ma non visibile su Windows?</strong> Il driver
+                        standard Epson (<span className="font-mono">usbprint.sys</span>) blocca
+                        spesso l’accesso WebUSB dal browser. Il programma locale Windows rileva la
+                        ET-2821 collegata via <strong>USB o Wi-Fi</strong> usando le porte native di
+                        Windows.
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadTextFile(
+                            buildWindowsLauncherCmdSource(),
+                            'Epson-ET2821-Service.cmd',
+                            'application/octet-stream',
+                          )
+                        }
+                        className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Scarica per Windows (.cmd)
+                      </button>
+                    </div>
                   </div>
                 )}
 

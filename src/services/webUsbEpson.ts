@@ -114,6 +114,17 @@ export function isEmbeddedInIframe(): boolean {
   }
 }
 
+export async function getPairedEpsonUsbDevice(): Promise<UsbDeviceLike | null> {
+  const nav = navigator as NavigatorWithUsb;
+  if (!nav.usb) return null;
+  try {
+    const devices = await nav.usb.getDevices();
+    return devices.find((d) => d.vendorId === EPSON_VENDOR_ID) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function requestEpsonUsbDevice(): Promise<UsbDeviceLike> {
   const nav = navigator as NavigatorWithUsb;
   if (!nav.usb) {
@@ -125,12 +136,18 @@ export async function requestEpsonUsbDevice(): Promise<UsbDeviceLike> {
     return await nav.usb.requestDevice({ filters: [{ vendorId: EPSON_VENDOR_ID }] });
   } catch (err) {
     const rawMsg = err instanceof Error ? err.message : String(err);
+    const lower = rawMsg.toLowerCase();
     if (
-      rawMsg.toLowerCase().includes('permissions policy') ||
-      rawMsg.toLowerCase().includes('feature "usb" is disallowed')
+      lower.includes('permissions policy') ||
+      lower.includes('feature "usb" is disallowed')
     ) {
       throw new Error(
-        'Accesso USB bloccato dalla Permissions Policy del riquadro di anteprima. Apri l’app in una nuova scheda autonoma del browser oppure avviala in locale (localhost:3000) per usare WebUSB.',
+        'Accesso USB bloccato dalla Permissions Policy del riquadro di anteprima. Apri l’app in una nuova scheda autonoma oppure scarica il programma locale per Windows.',
+      );
+    }
+    if (lower.includes('no device selected') || err instanceof DOMException && err.name === 'NotFoundError') {
+      throw new Error(
+        'Nessuna stampante selezionata nella finestra USB. Nota per Windows: se la stampante è collegata ma non compare nella lista di Chrome, il driver Epson/Windows (usbprint.sys) sta bloccando WebUSB: usa il programma locale "Epson-ET2821-Service.cmd" che rileva la stampante USB direttamente su Windows.',
       );
     }
     throw err;
