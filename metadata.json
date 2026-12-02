@@ -1,0 +1,6 @@
+{
+  "name": "Epson ET-2821 Service",
+  "description": "Console diagnostica sicura per leggere la percentuale del contatore inchiostro di scarto e dei serbatoi CMYK ed eseguire il reset protetto su stampante Epson ET-2821 via Wi-Fi o USB.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
